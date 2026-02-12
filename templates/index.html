@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Future Wallet Simulation Engine</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <main class="page">
+      <section class="hero">
+        <div>
+          <h1>Future Wallet Simulation Engine</h1>
+          <p class="tagline">
+            Deterministic daily DAG simulation with a Chrono-Financial Tamagotchi and Financial Oracle.
+          </p>
+        </div>
+        <div class="hero-pill">
+          <span>🧠 DAG</span>
+          <span>📈 Oracle</span>
+          <span>🐉 Tamagotchi</span>
+        </div>
+      </section>
+
+      <section class="layout">
+        <form class="card form" method="post" action="/simulate">
+          <h2>Simulation Parameters</h2>
+          <div class="grid">
+            <label>
+              Years
+              <input type="number" name="years" min="1" max="50" value="5" />
+            </label>
+            <label>
+              Initial Balance ($)
+              <input type="number" name="initial_balance" step="100" value="10000" />
+            </label>
+            <label>
+              Monthly Salary ($)
+              <input type="number" name="monthly_salary" step="100" value="5000" />
+            </label>
+            <label>
+              Monthly Rent ($)
+              <input type="number" name="monthly_rent" step="100" value="2000" />
+            </label>
+            <label>
+              Monthly Other Expenses ($)
+              <input type="number" name="monthly_other_expenses" step="100" value="1000" />
+            </label>
+            <label>
+              Monthly Debt Payment ($)
+              <input type="number" name="monthly_debt_payment" step="50" value="500" />
+            </label>
+            <label>
+              Goal
+              <select name="goal">
+                <option value="debt_free">Liquidate debt by Year 5</option>
+                <option value="retire_early">Retire as early as possible</option>
+              </select>
+            </label>
+            <label>
+              Seed (Multiverse)
+              <input type="number" name="seed" value="42" />
+            </label>
+          </div>
+
+          <label class="checkbox">
+            <input type="checkbox" name="run_oracle_flag" checked />
+            <span>Run Financial Oracle (phantom branches)</span>
+          </label>
+
+          <button type="submit">Run Simulation</button>
+
+          <p class="hint">
+            Deterministic engine: same parameters + seed → same pet evolution and trajectory.
+          </p>
+        </form>
+
+        <section class="results">
+          <div class="card">
+            <h2>Chrono-Financial Tamagotchi</h2>
+            {% if result %}
+            <div class="pet-state">
+              <div class="pet-emoji">{{ result.pet_state.pet }}</div>
+              <div>
+                <div class="pet-status">{{ result.pet_state.status }}</div>
+                <div class="pet-vibe">{{ result.pet_state.vibe }}</div>
+              </div>
+            </div>
+
+            <h3>DNA Timeline</h3>
+            <p class="timeline">
+              {% for snap in result.pet_timeline[:: max(1, (result.pet_timeline|length) // 24) ] %}
+                <span title="Day {{ snap.day }} - {{ snap.status }}">{{ snap.pet }}</span>
+                {% if not loop.last %}<span class="arrow">→</span>{% endif %}
+              {% endfor %}
+            </p>
+            {% else %}
+            <p class="placeholder">Run a simulation to see your pet evolve.</p>
+            {% endif %}
+          </div>
+
+          <div class="card">
+            <h2>Simulation Metrics</h2>
+            {% if result %}
+            <dl class="metrics">
+              <div>
+                <dt>Final Balance</dt>
+                <dd>${{ '%.2f'|format(result.final_balance) }}</dd>
+              </div>
+              <div>
+                <dt>Min Balance</dt>
+                <dd>${{ '%.2f'|format(result.min_balance) }}</dd>
+              </div>
+              <div>
+                <dt>Collapse Probability</dt>
+                <dd>{{ '%.0f'|format(result.collapse_probability * 100) }}%</dd>
+              </div>
+              <div>
+                <dt>Collapse Day</dt>
+                <dd>{{ result.collapse_day if result.collapse_day is not none else 'Never' }}</dd>
+              </div>
+              <div>
+                <dt>Recovery Slope</dt>
+                <dd>{{ '%.2f'|format(result.recovery_slope) }} per day</dd>
+              </div>
+              <div>
+                <dt>Vibe Score</dt>
+                <dd>{{ '%.3f'|format(result.vibe_score) }}</dd>
+              </div>
+              <div>
+                <dt>Liquidity Ratio</dt>
+                <dd>{{ '%.2f'|format(result.liquidity_ratio) }}</dd>
+              </div>
+              <div>
+                <dt>Credit Score</dt>
+                <dd>{{ result.credit_score }}</dd>
+              </div>
+            </dl>
+
+            <h3>DAG View</h3>
+            <p class="dag">{{ result.dag_description }}</p>
+            {% else %}
+            <p class="placeholder">Metrics will appear after you run a simulation.</p>
+            {% endif %}
+          </div>
+
+          <div class="card">
+            <h2>Financial Oracle (Phantom Branches)</h2>
+            {% if oracle_result %}
+            <p class="oracle-best">
+              Best path for your goal:
+              <strong>{{ oracle_result.best_name }}</strong>
+            </p>
+            <table class="oracle-table">
+              <thead>
+                <tr>
+                  <th>Scenario</th>
+                  <th>Final Balance</th>
+                  <th>Collapse Prob.</th>
+                  <th>Vibe</th>
+                  <th>Liquidity</th>
+                  <th>Credit</th>
+                  <th>Pet</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for s in oracle_result.scenarios %}
+                <tr class="{% if s.name == oracle_result.best_name %}highlight{% endif %}">
+                  <td>{{ s.name }}</td>
+                  <td>${{ '%.2f'|format(s.final_balance) }}</td>
+                  <td>{{ '%.0f'|format(s.collapse_probability * 100) }}%</td>
+                  <td>{{ '%.3f'|format(s.vibe_score) }}</td>
+                  <td>{{ '%.2f'|format(s.liquidity_ratio) }}</td>
+                  <td>{{ s.credit_score }}</td>
+                  <td title="{{ s.vibe }} - {{ s.status }}">{{ s.pet }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% else %}
+            <p class="placeholder">
+              Enable the Financial Oracle to explore parallel timelines and suggested strategies.
+            </p>
+            {% endif %}
+          </div>
+        </section>
+      </section>
+    </main>
+  </body>
+  </html>
+
